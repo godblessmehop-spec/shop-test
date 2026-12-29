@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>findihousemarket</title>
+  <style>
+    :root {
+      --bg: #0e0e11;
+      --surface: #16151a;
+      --surface-2: #1f1c23;
+      --line: #2d2833;
+      --text: #f4f2f6;
+      --muted: #9a94a1;
+      --accent: #8f2d45;
+      --accent-soft: rgba(143, 45, 69, 0.16);
+      --accent-border: rgba(143, 45, 69, 0.5);
+      --accent-ink: #ffffff;
+      --danger: #e25a5a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      pointer-events: none;
+      animation: loaderOut 0.35s ease 0.75s forwards;
+    }
+
+    @keyframes loaderOut {
+      to { opacity: 0; visibility: hidden; }
+    }
+
+    .loader-tree { animation: treeFloat 0.8s ease-in-out infinite; }
+    .loader-tree .star { animation: starPulse 0.7s ease-in-out infinite; transform-origin: center; }
+
+    @keyframes treeFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes starPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .loader-text {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .logo-f {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+
+    .status-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .status-toggle.is-online {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: #e89cb0;
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+    .status-toggle.is-online .dot {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(143, 45, 69, 0.75);
+    }
+
+    .mini-btn {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .calc-trigger-btn {
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: #e89cb0;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .calc-trigger-btn.is-open {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .converter {
+      margin-top: 10px;
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+
+    .converter.is-hidden { display: none; }
+
+    .conv-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .conv-title { font-size: 13px; font-weight: 700; }
+    .conv-rate { font-size: 12px; color: #d98299; font-weight: 600; }
+
+    .conv-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .field {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .field label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .field input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .swap-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: #e89cb0;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .preset {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .conv-foot {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .conv-actions { display: flex; gap: 6px; }
+
+    .cats-bar { display: flex; align-items: center; gap: 8px; padding: 14px 2px 6px; }
+
+    .cats {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+      min-width: 0;
+    }
+    .cats::-webkit-scrollbar { display: none; }
+
+    .cat {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cat.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+    .list {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .row {
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .row:last-child { border-bottom: 0; }
+
+    .row-info { min-width: 0; flex: 1; }
+    .tag { font-size: 11px; color: #d98299; font-weight: 600; margin-bottom: 2px; }
+    .title { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+
+    .btn-price {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      padding: 10px 14px;
+      min-width: 92px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
+    }
+    .btn-price:active { opacity: 0.85; }
+
+    .card {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .card-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .guarantees { margin: 0; padding-left: 16px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .guarantees li + li { margin-top: 4px; }
+
+    .note {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-price:focus-visible,
+    .cat:focus-visible,
+    .mini-btn:focus-visible,
+    .calc-trigger-btn:focus-visible,
+    .status-toggle:focus-visible,
+    .swap-btn:focus-visible,
+    .preset:focus-visible {
+      outline: 2px solid #e89cb0;
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 420px) {
+      .row { align-items: flex-start; }
+      .btn-price { padding: 9px 12px; min-width: 82px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="loader" id="loader" aria-hidden="true">
+    <svg class="loader-tree" width="56" height="56" viewBox="0 0 56 56" fill="none">
+      <path d="M28 11L19.5 22.5H24L16.5 32.5H22.5L15 41.5H41L33.5 32.5H39.5L32 22.5H36.5L28 11Z" fill="#8F2D45"/>
+      <rect x="25" y="41.5" width="6" height="5" rx="1.5" fill="#F4F2F6"/>
+      <circle class="star" cx="28" cy="8.5" r="2.6" fill="#F4F2F6"/>
+      <circle cx="24" cy="30" r="1.5" fill="#0E0E11"/>
+      <circle cx="32.5" cy="37.5" r="1.5" fill="#0E0E11"/>
+    </svg>
+    <div class="loader-text">findihousemarket</div>
+  </div>
+
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logo-f" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M6 16V4.5H14.5M6 10.2H12.5" stroke="#D98299" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">findihousemarket</div>
+          <div class="brand-sub" id="statusSub">Ручная выдача • @crybarbiecry</div>
+        </div>
+      </div>
+
+      <button type="button" class="status-toggle is-online" id="onlineToggle" title="Локальная заметка статуса">
+        <span class="dot"></span>
+        <span id="onlineLabel">ОНЛАЙН</span>
+      </button>
+    </header>
+
+    <div class="cats-bar">
+      <div class="cats" id="cats"></div>
+      <button type="button" class="calc-trigger-btn" id="openCalcBtn" aria-expanded="false" aria-controls="converterCard">Рассчитать</button>
+    </div>
+
+    <section class="converter is-hidden" id="converterCard" aria-label="Конвертер USDT и рублей">
+      <div class="conv-head">
+        <div class="conv-title">Конвертер USDT ↔ ₽</div>
+        <div class="conv-rate" id="rateLabel">1 USDT = 95 ₽</div>
+      </div>
+      <div class="conv-row">
+        <div class="field">
+          <label for="usdtInput">USDT</label>
+          <input id="usdtInput" type="text" inputmode="decimal" autocomplete="off" value="10" />
+        </div>
+        <button type="button" class="swap-btn" id="swapBtn" title="Пересчитать в обратную сторону">⇄</button>
+        <div class="field">
+          <label for="rubInput">Рубли (₽)</label>
+          <input id="rubInput" type="text" inputmode="decimal" autocomplete="off" value="950" />
+        </div>
+      </div>
+      <div class="presets">
+        <button type="button" class="preset" data-usdt="10">10 USDT</button>
+        <button type="button" class="preset" data-usdt="50">50 USDT</button>
+        <button type="button" class="preset" data-usdt="100">100 USDT</button>
+        <button type="button" class="preset" data-rub="1000">1 000 ₽</button>
+      </div>
+      <div class="conv-foot">
+        <span id="convHint">Курс задан вручную, без комиссии сети.</span>
+        <div class="conv-actions">
+          <button type="button" class="mini-btn" id="copyCalcBtn">Взять расчёт</button>
+          <a class="mini-btn" id="sendCalcDm" href="#" target="_blank" rel="noopener noreferrer">В ЛС</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="list" id="list"></div>
+
+    <section class="card" aria-label="Гарантии и порядок сделки">
+      <div class="card-title">Гарантии и порядок сделки</div>
+      <ul class="guarantees">
+        <li>Проверка наличия и условий до оплаты — реквизиты подтверждаются лично в <b id="sellerGuarantee">@crybarbiecry</b>.</li>
+        <li>Фиксация сделки в переписке: сохраняйте чек или хэш перевода до завершения выдачи.</li>
+        <li>Если доступ или начисление не прошли по вине продавца — делаем замену или возврат.</li>
+      </ul>
+    </section>
+
+    <div class="note">
+      <span>Нажмите на цену — откроется диалог с <b id="sellerNote">@crybarbiecry</b>.</span>
+      <button type="button" class="mini-btn" id="copySellerBtn">Скопировать ник</button>
+    </div>
+  </div>
+
+  <script>
+    const SELLER = "crybarbiecry";
+    const USDT_TO_RUB = 95;
+
+    const ITEMS = [
+      { id: 1, cat: "Stars", tag: "Ручная выдача • ⚡ До 5 мин", title: "Telegram Stars — 100", desc: "Начисление после подтверждения оплаты.", price: "200 ₽" },
+      { id: 2, cat: "Stars", tag: "Ручная выдача • ⚡ До 5 мин", title: "Telegram Stars — 500", desc: "Выгодный пакет для подарков, реакций и мини-приложений.", price: "920 ₽" },
+      { id: 3, cat: "Подписки", tag: "Ручная выдача", title: "Telegram Premium — 3 мес.", desc: "Оформление производится после подтверждения оплаты.", price: "950 ₽" },
+      { id: 4, cat: "Подписки", tag: "Ручная выдача", title: "Telegram Premium — 12 мес.", desc: "Годовое подключение без лишних ожиданий.", price: "3 200 ₽" },
+      { id: 5, cat: "VPN и связь", tag: "По наличию", title: "Личный VPN + связка MAX", desc: "Настройка доступа и сопровождение в личных сообщениях.", price: "390 ₽" },
+      { id: 6, cat: "Аккаунты", tag: "По наличию", title: "Аккаунт MAX / WhatsApp", desc: "Передача данных после оплаты и сверки условий.", price: "490 ₽" },
+      { id: 7, cat: "USDT", tag: "По курсу", title: "Обмен USDT", desc: "Уточните сеть (TRC20 / TON) и сумму в личных сообщениях.", price: "От 10$" }
+    ];
+
+    const CATS = ["Все", "Stars", "Подписки", "VPN и связь", "Аккаунты", "USDT"];
+
+    const safeGet = (k, f) => { try { const v = localStorage.getItem(k); return v === null ? f : v; } catch { return f; } };
+    const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    const dmLink = (text) => `https://t.me/${SELLER}?text=${encodeURIComponent(text)}`;
+
+    let activeCat = "Все";
+    let isOnline = safeGet("fhm_online", "1") !== "0";
+    let calcOpen = false;
+    let lastEdited = "usdt";
+
+    const loaderEl = document.getElementById("loader");
+    loaderEl?.addEventListener("animationend", (e) => { if (e.animationName === "loaderOut") loaderEl.remove(); });
+
+    const toggleBtn = document.getElementById("onlineToggle");
+    const labelEl = document.getElementById("onlineLabel");
+    const subEl = document.getElementById("statusSub");
+    const copySellerBtn = document.getElementById("copySellerBtn");
+    const openCalcBtn = document.getElementById("openCalcBtn");
+    const converterCard = document.getElementById("converterCard");
+    const rateLabel = document.getElementById("rateLabel");
+    const usdtInput = document.getElementById("usdtInput");
+    const rubInput = document.getElementById("rubInput");
+    const swapBtn = document.getElementById("swapBtn");
+    const copyCalcBtn = document.getElementById("copyCalcBtn");
+    const sendCalcDm = document.getElementById("sendCalcDm");
+    const convHint = document.getElementById("convHint");
+    const catsEl = document.getElementById("cats");
+    const listEl = document.getElementById("list");
+
+    document.getElementById("sellerNote").textContent = "@" + SELLER;
+    document.getElementById("sellerGuarantee").textContent = "@" + SELLER;
+
+    function syncStatus() {
+      safeSet("fhm_online", isOnline ? "1" : "0");
+      toggleBtn.classList.toggle("is-online", isOnline);
+      labelEl.textContent = isOnline ? "ОНЛАЙН" : "ОФЛАЙН";
+      subEl.textContent = isOnline ? `Выдача вручную • @${SELLER}` : "Вне сети • ответим при появлении";
+    }
+
+    function parseNum(el) {
+      const cleaned = String(el.value || "").replace(/\s+/g, "").replace(",", ".").replace(/[^0-9.]/g, "");
+      if (!cleaned || cleaned === ".") return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e9) : null;
+    }
+
+    function getCalcText() {
+      const u = parseNum(usdtInput);
+      const r = parseNum(rubInput);
+      return (u === null && r === null)
+        ? `Здравствуйте! Подскажите актуальный расчёт по курсу ${USDT_TO_RUB} ₽.`
+        : `Здравствуйте! Расчёт по курсу ${USDT_TO_RUB} ₽: ${u ?? 0} USDT ≈ ${r ?? 0} ₽.`;
+    }
+
+    function syncCalcDm() { sendCalcDm.href = dmLink(getCalcText()); }
+
+    function fromUsdt() {
+      lastEdited = "usdt";
+      const u = parseNum(usdtInput);
+      rubInput.value = u === null ? "" : String(Math.round(u * USDT_TO_RUB));
+      syncCalcDm();
+    }
+
+    function fromRub() {
+      lastEdited = "rub";
+      const r = parseNum(rubInput);
+      usdtInput.value = r === null ? "" : (r / USDT_TO_RUB).toFixed(2);
+      syncCalcDm();
+    }
+
+    function renderCats() {
+      const frag = document.createDocumentFragment();
+      CATS.forEach((cat) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cat" + (cat === activeCat ? " active" : "");
+        b.textContent = cat;
+        b.onclick = () => { activeCat = cat; renderCats(); renderList(); };
+        frag.appendChild(b);
+      });
+      catsEl.replaceChildren(frag);
+    }
+
+    function renderList() {
+      const items = activeCat === "Все" ? ITEMS : ITEMS.filter((x) => x.cat === activeCat);
+      const frag = document.createDocumentFragment();
+      const calcActive = calcOpen && parseNum(usdtInput) !== null;
+
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "row";
+
+        const info = document.createElement("div");
+        info.className = "row-info";
+
+        const tag = document.createElement("div");
+        tag.className = "tag";
+        tag.textContent = item.tag;
+
+        const title = document.createElement("div");
+        title.className = "title";
+        title.textContent = item.title;
+
+        const desc = document.createElement("div");
+        desc.className = "desc";
+        desc.textContent = item.desc;
+
+        info.append(tag, title, desc);
+
+        const priceBtn = document.createElement("a");
+        priceBtn.className = "btn-price";
+        const msg = (item.cat === "USDT" && calcActive)
+          ? `Здравствуйте! Хочу обменять ${parseNum(usdtInput)} USDT (≈ ${parseNum(rubInput) ?? 0} ₽ по курсу ${USDT_TO_RUB} ₽).`
+          : `Здравствуйте! Хочу приобрести: ${item.title} (${item.price}).`;
+        priceBtn.href = dmLink(msg);
+        priceBtn.target = "_blank";
+        priceBtn.rel = "noopener noreferrer";
+        priceBtn.textContent = item.price;
+
+        row.append(info, priceBtn);
+        frag.appendChild(row);
+      });
+
+      listEl.replaceChildren(frag);
+    }
+
+    toggleBtn.addEventListener("click", () => { isOnline = !isOnline; syncStatus(); });
+
+    openCalcBtn.addEventListener("click", () => {
+      calcOpen = !calcOpen;
+      converterCard.classList.toggle("is-hidden", !calcOpen);
+      openCalcBtn.classList.toggle("is-open", calcOpen);
+      openCalcBtn.setAttribute("aria-expanded", String(calcOpen));
+      openCalcBtn.textContent = calcOpen ? "Скрыть" : "Рассчитать";
+      renderList();
+      if (calcOpen) usdtInput.focus();
+    });
+
+    copySellerBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText("@" + SELLER);
+        copySellerBtn.textContent = "Скопировано";
+        setTimeout(() => (copySellerBtn.textContent = "Скопировать ник"), 1400);
+      } catch { copySellerBtn.textContent = "Не вышло"; }
+    });
+
+    usdtInput.addEventListener("input", () => { fromUsdt(); renderList(); });
+    rubInput.addEventListener("input", () => { fromRub(); renderList(); });
+
+    document.querySelectorAll(".preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.usdt) { usdtInput.value = btn.dataset.usdt; fromUsdt(); }
+        else if (btn.dataset.rub) { rubInput.value = btn.dataset.rub; fromRub(); }
+        renderList();
+      });
+    });
+
+    swapBtn.addEventListener("click", () => {
+      if (lastEdited === "usdt") { fromRub(); rubInput.focus(); convHint.textContent = "Пересчитано от рублей к USDT."; }
+      else { fromUsdt(); usdtInput.focus(); convHint.textContent = "Пересчитано от USDT к рублям."; }
+      renderList();
+    });
+
+    copyCalcBtn.addEventListener("click", async () => {
+      const text = getCalcText();
+      try {
+        await navigator.clipboard.writeText(text);
+        copyCalcBtn.textContent = "Скопировано";
+        setTimeout(() => (copyCalcBtn.textContent = "Взять расчёт"), 1400);
+      } catch { window.open(dmLink(text), "_blank", "noopener,noreferrer"); }
+    });
+
+    rateLabel.textContent = `1 USDT = ${USDT_TO_RUB} ₽`;
+    fromUsdt();
+    syncStatus();
+    renderCats();
+    renderList();
+  </script>
+</body>
+</html>
